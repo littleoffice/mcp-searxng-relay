@@ -486,3 +486,46 @@ func TestConfirmations_BoundSingleUse(t *testing.T) {
 		t.Error("a state redeemed under a different key")
 	}
 }
+
+// A search result URL is recorded as SearXNG returned it.  Reading it back out
+// of the rendered text would cut it at "(" or "[", and the cut-down address
+// would not match the one the model then asks for.
+func TestSearch_RemembersResultURLsVerbatim(t *testing.T) {
+	results := []string{
+		"https://en.wikipedia.org/wiki/Go_(programming_language)",
+		"https://shop.example/list?ids[]=1&ids[]=2",
+		"https://api.example/v1/items?filter=(a|b)",
+	}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		var b strings.Builder
+		b.WriteString(`{"results":[`)
+		for i, u := range results {
+			if i > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, `{"title":"r%d","url":%q,"content":"snippet"}`, i, u)
+		}
+		b.WriteString(`]}`)
+		_, _ = w.Write([]byte(b.String()))
+	}))
+	t.Cleanup(upstream.Close)
+
+	s := NewServer(Config{
+		SearxngURL:      upstream.URL,
+		CacheMaxEntries: 8,
+		CacheTTL:        time.Minute,
+		HistoryEntries:  10,
+		URLProvenance:   provenanceStrict,
+	})
+	ctx := context.Background()
+	if _, _, err := s.toolSearch(ctx, nil, searchInput{Query: "go language"}); err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	h := s.historyFor(ctx)
+	for _, u := range results {
+		if !h.seen.has(u) {
+			t.Errorf("%s was a search result but is not in the seen set", u)
+		}
+	}
+}

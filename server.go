@@ -345,11 +345,6 @@ func sessionIDOf(ctx context.Context, req *mcp.CallToolRequest) string {
 // SDK handler ran.  If the context carries no identity (stdio mode, or a
 // future bypass we haven't anticipated), we still record the session but
 // with an empty identity.
-//
-// Client name/version from InitializeRequest.Params would be a useful
-// addition. Not done in this
-// pass because the exact field path in the v1.4.1 SDK was not verified
-// against a running build; adding it is a one-line change once confirmed.
 func (s *Server) handleInitialized(ctx context.Context, req *mcp.InitializedRequest) {
 	if req == nil || req.Session == nil {
 		return

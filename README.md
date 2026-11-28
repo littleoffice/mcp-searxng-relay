@@ -36,12 +36,13 @@ The relay speaks both MCP transports: **stdio** for local clients such as Claude
 - **[URL fetching](docs/tools.md#searxng_read_url)** to structured Markdown — headings, lists, tables, code blocks and emphasis preserved; navigation bars, footers, sidebars and cookie banners stripped.
 - **[PDF and Office documents](docs/tools.md#searxng_read_url)** — PDF text with page markers; DOCX, XLSX, PPTX and legacy DOC, XLS, PPT rendered to Markdown, so headings and tables survive.
 - **[Pagination](docs/tools.md#searxng_read_url)** — long documents in 100,000-character windows with exact continuation offsets; later pages come from the cache.
-- **[Images](docs/tools.md#searxng_read_url)** — JPEG, PNG, GIF and WebP returned as MCP image content for vision models.
+- **[Images](docs/security-model.md#images)** — off by default, because an image reaches a vision model outside any fence; with `FETCH_ALLOW_IMAGES=true`, JPEG, PNG, GIF and WebP are returned as MCP image content.
 - **[Metadata triage](docs/tools.md#searxng_url_metadata)** — title, author, date, language and more as JSON, at roughly an order of magnitude fewer tokens than a full read, sharing its cache.
 - **[Charset detection](docs/tools.md#searxng_read_url)** — Shift-JIS, windows-1252, ISO-8859-1 and other non-UTF-8 pages decode correctly.
 - **[Degraded-search visibility](docs/observability.md#logging)** — when SearXNG backends fail behind an HTTP 200, the relay logs which engines failed and why, and counts it.
 - **[Signed responses](docs/prompt-fencing.md)** — every response in an Ed25519-signed `<sec:fence>` with a per-response nonce, the awareness preamble included (format 1.1, the default).
 - **[Hidden-text removal](docs/security-model.md#hidden-text-removal)** — invisible Unicode characters and HTML elements a browser would not render are removed before fencing, counted, and noted to the model.
+- **[URL provenance](docs/security-model.md#where-a-url-came-from)** — a fetch of an address the relay never showed the caller, if it carries data such as a query string, needs the user's confirmation, so a prompt-injected page cannot send data out through the fetch tools.
 - **[SSRF protection](docs/security-model.md#ssrf-protection)** — non-public addresses blocked at TCP-dial time and re-checked on every redirect hop; internal hosts reachable only through explicit, port-scoped allow-lists.
 - **[Authentication](docs/security-model.md#authentication)** — static bearer tokens with per-identity audit logging, or [OAuth 2.0 / OIDC](docs/configuration.md#oauth-20--oidc) JWT verification against your own identity provider; the two can run side by side.
 - **[Per-user tokens for SearXNG engines](docs/user-tokens.md)** — opt-in: each search carries an OAuth token for the calling user, exchanged for one issued to your search backend (RFC 8693), so a custom engine can search a permission-aware system as that user.
@@ -140,7 +141,7 @@ Then connect a client: Claude Desktop over [HTTP](docs/installation.md#using-wit
 | Tool | What it does |
 |---|---|
 | [`searxng_web_search`](docs/tools.md#searxng_web_search) | Execute a web search and return titles, URLs, and snippets. |
-| [`searxng_read_url`](docs/tools.md#searxng_read_url) | Fetch a URL and return its content: HTML and Office documents as structured Markdown, PDF and plain text as text, images as image blocks. Long documents are paginated. |
+| [`searxng_read_url`](docs/tools.md#searxng_read_url) | Fetch a URL and return its content: HTML and Office documents as structured Markdown, PDF and plain text as text, and images as image blocks when `FETCH_ALLOW_IMAGES=true`. Long documents are paginated. |
 | [`searxng_url_metadata`](docs/tools.md#searxng_url_metadata) | Fetch only the structured metadata for a URL (title, author, publish date, language, …), without the page body. |
 | [`searxng_session_sources`](docs/tools.md#searxng_session_sources) | Return the URLs this relay has fetched for the calling identity, newest first, byte-exact. |
 

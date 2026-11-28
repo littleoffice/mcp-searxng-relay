@@ -123,8 +123,9 @@ func (s *Server) toolReadURL(
 		// ImageContent.Data takes raw bytes; the SDK base64-encodes during
 		// JSON marshalling. No need to encode here.
 		// Image responses are NOT fence-wrapped: the wrapper is a text-level
-		// trust boundary, and binary image data has no equivalent injection
-		// risk. Vision-model interpretation is out of scope for prompt fencing.
+		// trust boundary and cannot enclose binary data.  A vision model reads
+		// instructions in a picture as readily as text, which is why images
+		// are off unless FETCH_ALLOW_IMAGES is set (config.go).
 		s.recordFetch(ctx, fetchRecord{
 			Tool:      "searxng_read_url",
 			URL:       safeURL,
@@ -902,8 +903,10 @@ func isImage(contentType, rawURL string) bool {
 
 // imageMIMEType returns the canonical MIME type for image responses, or an
 // empty string if the content is not a supported image type.
-// It first checks the Content-Type header, then falls back to the URL
-// file extension.
+// It checks the Content-Type header, and only when that says nothing useful
+// (missing, or application/octet-stream) falls back to the URL file
+// extension: a page served as text/html is a page, whatever its URL ends in
+// (Wikimedia's File:Example.png pages, for one).
 func imageMIMEType(contentType, rawURL string) string {
 	// Strip parameters (e.g. "image/jpeg; charset=...") before matching.
 	ct := strings.ToLower(strings.TrimSpace(contentType))
@@ -922,6 +925,9 @@ func imageMIMEType(contentType, rawURL string) string {
 	}
 
 	// Fall back to URL file extension.
+	if ct != "" && ct != "application/octet-stream" {
+		return ""
+	}
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return ""
@@ -940,10 +946,6 @@ func imageMIMEType(contentType, rawURL string) string {
 	return ""
 }
 
-// domainOf returns the lower-cased hostname for a URL, or "unknown" if the
-// URL can't be parsed or has no host. Used as the label value for per-domain
-// fetch metrics; defensive against junk input so a malformed URL can't break
-// /metrics output.
 // redactURLCredentials strips the userinfo component from a URL so it can be
 // logged, recorded in the session ledger, or named as a fence `source`.
 //
@@ -993,6 +995,10 @@ func redactURLCredentials(rawURL string) string {
 	return rawURL[:authStart] + rawURL[authStart+at+1:]
 }
 
+// domainOf returns the lower-cased hostname for a URL, or "unknown" if the
+// URL can't be parsed or has no host. Used as the label value for per-domain
+// fetch metrics; defensive against junk input so a malformed URL can't break
+// /metrics output.
 func domainOf(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Host == "" {

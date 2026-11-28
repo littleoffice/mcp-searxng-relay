@@ -140,7 +140,7 @@ At startup the relay fetches `https://idp.example.com/realms/main/.well-known/op
 
 **Client discovery.** When OAuth is enabled the relay serves [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) protected-resource metadata at `GET /.well-known/oauth-protected-resource` (unauthenticated — it only names the issuer and audience), and every `401` carries a `WWW-Authenticate: Bearer … resource_metadata="…"` challenge pointing at it. A spec-compliant MCP client can follow that to discover which issuer to authenticate against with no out-of-band configuration.
 
-> **Rate limiting note.** OAuth-authenticated callers are currently bucketed **per source IP**, not per identity, because token verification happens inside the auth middleware which runs *after* the rate limiter (the limiter cheaply re-hashes static tokens, but a full JWT verification on the limiter path would be wasteful). Static-token callers are still bucketed per identity. If you need per-identity limits for OAuth callers, put them behind distinct source addresses or a proxy that sets a stable client key.
+> **Rate limiting note.** OAuth callers are billed to their own identity once their JWT verifies, and a token that fails verification to its source IP. See [Rate limiting](#rate-limiting).
 
 ## Session modes
 

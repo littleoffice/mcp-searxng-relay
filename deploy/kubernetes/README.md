@@ -74,6 +74,8 @@ Set `MCP_STATELESS=true` and bump `replicas:` to 2+. Every request is treated as
 
 You lose the cross-request `session_id` join key. Audit correlation now relies on `identity` + timestamp + source IP — usable, but less precise than per-session attribution.
 
+You also lose consistent [URL provenance](../../docs/security-model.md#where-a-url-came-from). The addresses a caller has been shown, the source ledger and the key that signs a confirmation question all live in one pod's memory. Round-robined, a caller who searched on pod A and reads on pod B gets asked about, or refused, a URL it was shown; a confirmation answered on the other pod fails; `searxng_session_sources` shows part of the list. If you rely on provenance or the source ledger, prefer [stateful with session affinity](#multiple-replicas-stateful) below.
+
 Fence signatures stay stable across replicas because `deployment.yaml` points every pod at the same `FENCE_SIGNING_KEY_FILE` from the `mcp-auth` Secret. Without it each pod would generate its own key at startup, and the verifying gateway behind the Service would see a different key depending on which pod answered, and a fresh set after every rollout.
 
 This is the right shape if "agents survive every redeploy" matters more than per-session audit precision.
