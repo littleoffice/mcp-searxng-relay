@@ -98,3 +98,48 @@ func TestReadURLDescription_MentionsImagesOnlyWhenOn(t *testing.T) {
 		t.Errorf("description omits images while they are on: %q", d)
 	}
 }
+
+// The URL's extension is only a fallback for a response that does not say
+// what it is.  A page served as text/html is a page, even at File:Example.png.
+func TestImageMIMEType_HeaderBeatsExtension(t *testing.T) {
+	for _, tc := range []struct {
+		ct, url, want string
+	}{
+		{"image/png", "https://x.example/a", "image/png"},
+		{"text/html; charset=utf-8", "https://commons.wikimedia.org/wiki/File:Example.png", ""},
+		{"application/pdf", "https://x.example/scan.jpg", ""},
+		{"", "https://x.example/a.jpg", "image/jpeg"},
+		{"application/octet-stream", "https://x.example/a.webp", "image/webp"},
+	} {
+		if got := imageMIMEType(tc.ct, tc.url); got != tc.want {
+			t.Errorf("imageMIMEType(%q, %q) = %q, want %q", tc.ct, tc.url, got, tc.want)
+		}
+	}
+}
+
+func TestReadURL_HTMLPageAtImageURLIsRead(t *testing.T) {
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte("<html><body><h1>Example.png</h1><p>A file description page.</p></body></html>"))
+	}))
+	t.Cleanup(origin.Close)
+	u, _ := url.Parse(origin.URL)
+	acl, err := newFetchACL([]string{u.Host}, nil)
+	if err != nil {
+		t.Fatalf("newFetchACL: %v", err)
+	}
+	s := NewServer(Config{
+		CacheMaxEntries:   4,
+		CacheTTL:          time.Minute,
+		MaxExtractedChars: 1000,
+		HistoryEntries:    4,
+		FetchACL:          acl,
+	})
+	res, _, err := s.toolReadURL(context.Background(), nil, fetchInput{URL: origin.URL + "/wiki/File:Example.png"})
+	if err != nil {
+		t.Fatalf("HTML page at an image-looking URL refused: %v", err)
+	}
+	if _, ok := res.Content[0].(*mcp.TextContent); !ok {
+		t.Fatalf("content = %#v, want text", res.Content[0])
+	}
+}

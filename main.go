@@ -457,7 +457,8 @@ func healthProbeInsecure() bool {
 }
 
 // runHTTP runs the MCP server over the Streamable HTTP transport, plus
-// /health (unauthenticated) and /metrics (authenticated).
+// /health (open, or behind MCP_HEALTH_TOKEN when set) and /metrics (behind
+// MCP_METRICS_TOKEN, and closed when that is unset).
 func runHTTP(cfg Config, server *Server, port string) {
 	// An authentication layer is mandatory in HTTP mode: the server is
 	// network-accessible and has no other gate built in. That means either the
@@ -560,9 +561,8 @@ func runHTTP(cfg Config, server *Server, port string) {
 	if cfg.OAuth.enabled() {
 		mux.HandleFunc(oauthMetadataPath, server.handleOAuthMetadata)
 	}
-	// /metrics is behind MCP_METRICS_TOKEN when one is set, and behind the
-	// MCP token table otherwise (see requireMetricsAuth for why a dedicated
-	// secret is worth setting).  We deliberately do NOT rate-limit it:
+	// /metrics is behind MCP_METRICS_TOKEN, and refuses every request when
+	// that is unset (requireMetricsAuth).  We deliberately do NOT rate-limit it:
 	// monitoring scrapers poll on a schedule that's already low-rate, and a
 	// 429 from /metrics would produce gaps in Prometheus that look identical
 	// to outages.  An abusive scraper is better contained by withholding the
@@ -600,7 +600,8 @@ func runHTTP(cfg Config, server *Server, port string) {
 	defer stop()
 
 	// In stateful mode, run the idle-session janitor.  It walks the SDK's
-	// live session set every 5 minutes and closes sessions older than 24h,
+	// live session set every MCP_SESSION_JANITOR_INTERVAL (15m) and closes
+	// sessions idle longer than MCP_SESSION_MAX_AGE (7d),
 	// preventing a buggy or malicious client from accumulating sessions up
 	// to the maxSessions soft cap.  No-op in stateless mode (no sessions
 	// to reap) so we just don't bother starting it.

@@ -71,7 +71,7 @@ An address **carries data** when it has credentials (`user:pass@`), a query stri
 `FETCH_URL_PROVENANCE` picks the mode:
 
 - `enforce` (default): the table above.
-- `strict`: also ask about plain addresses that were not shown. This closes the slow route the heuristic leaves open, a model spelling a secret out over several short, plain-looking paths, at the cost of a question for every URL the user types in.
+- `strict`: also ask about plain addresses that were not shown. This closes the route the heuristic leaves open: data split into path segments that each stay under the limits above, such as several 20-character segments in one URL, or spread over several requests. The cost is a question for every URL the user types in.
 - `log`: block nothing; log the fetches `enforce` would have asked about (`would_block`). Use it to measure the effect before turning enforcement on.
 - `off`: no check.
 
@@ -89,7 +89,7 @@ This list does not bypass [SSRF protection](#ssrf-protection). Reaching an inter
 
 ### Images
 
-`searxng_read_url` refuses image responses unless `FETCH_ALLOW_IMAGES=true`. An image reaches a vision model as an image block, outside any fence, and a vision model reads instructions written inside a picture as readily as text. The refusal is decided from the response's content type (or, failing that, the URL's file extension) before the body is downloaded, and is counted as `reason="image_disabled"` in `mcp_fetch_errors_by_reason_total`. With images off, the tool's description and its `Accept` header no longer offer images. Turn it on for agents that need to look at pictures.
+`searxng_read_url` refuses image responses unless `FETCH_ALLOW_IMAGES=true`. An image reaches a vision model as an image block, outside any fence, and a vision model reads instructions written inside a picture as readily as text. The refusal is decided from the response's content type (or, when the server sends none or `application/octet-stream`, the URL's file extension; a page served as `text/html` is read as a page whatever its URL ends in) before the body is downloaded, and is counted as `reason="image_disabled"` in `mcp_fetch_errors_by_reason_total`. With images off, the tool's description and its `Accept` header no longer offer images. Turn it on for agents that need to look at pictures.
 
 ## SSRF protection
 

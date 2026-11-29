@@ -300,7 +300,8 @@ Each of these is pinned by a test in
 - **Exfiltration.** Private results land in the model's context, and a prompt
   injection can try to send them out through `searxng_read_url` to a host the
   attacker controls. Keep `FETCH_URL_PROVENANCE` at its default, `enforce`,
-  which refuses URLs the relay never showed the caller, keep
+  which asks the user about (or refuses) a URL the relay never showed the
+  caller when it carries data such as a query string, keep
   `FETCH_ALLOWED_HOSTS` empty or narrow, and consider a separate relay instance
   for private engines.
 - **Every search carries the token**, not only those that select the private

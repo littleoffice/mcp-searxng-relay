@@ -243,7 +243,9 @@ func (s *Server) toolSearch(
 	}
 
 	var sb strings.Builder
+	shown := make([]string, 0, len(results))
 	for i, r := range results {
+		shown = append(shown, r.URL)
 		if i > 0 {
 			sb.WriteString("\n---\n")
 		}
@@ -254,7 +256,10 @@ func (s *Server) toolSearch(
 	}
 
 	// Every result URL, and any address in a title or snippet, is now shown
-	// to this caller and may be fetched (provenance.go).
+	// to this caller and may be fetched (provenance.go).  Result URLs are
+	// recorded as they are, not read back out of the text: the text scan stops
+	// at characters such as "(" and "[", which a result URL may hold literally.
+	s.rememberURLs(ctx, shown...)
 	s.rememberText(ctx, sb.String())
 
 	fenced, err := s.wrapFenceSanitised(sb.String(), FenceTypeContent, FenceUntrusted, s.config.SearxngURL, removed)
