@@ -1,6 +1,6 @@
 module mcp-searxng-relay
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/andybalholm/cascadia v1.3.5
