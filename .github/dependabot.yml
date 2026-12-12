@@ -64,6 +64,16 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 99
+    # No cooldown for the builder image. Dependabot otherwise holds back
+    # brand-new tags for a while ("Skipping tag 1.27.5-trixie due to cooldown
+    # period" in the 2026-12-11 run), even with no cooldown key here. For Go
+    # patch releases that is backwards: govulncheck in ci.yml fails the same
+    # day the fixed release ships, so waiting only keeps CI red. The only image
+    # this ecosystem tracks is the official golang builder (the runtime stage is
+    # `scratch`); it stays digest-pinned and every bump still has to pass the
+    # full CI matrix and pin-consistency.yml before merge.
+    cooldown:
+      default-days: 0
     labels:
       - dependencies
       - security
