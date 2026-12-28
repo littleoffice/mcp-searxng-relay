@@ -10,7 +10,7 @@ require (
 	github.com/markusmobius/go-trafilatura v1.12.2
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/yfedoseev/office_oxide/go v0.1.17
-	github.com/yfedoseev/pdf_oxide/go v0.3.78
+	github.com/yfedoseev/pdf_oxide/go v0.3.82
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 )
@@ -18,7 +18,7 @@ require (
 require (
 	github.com/RadhiFadlillah/whatlanggo v0.0.0-20240916001553-aac1f0f737fc // indirect
 	github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de // indirect
-	github.com/ebitengine/purego v0.10.2 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/elliotchance/pie/v2 v2.9.0 // indirect
 	github.com/forPelevin/gomoji v1.2.0 // indirect
 	github.com/go-shiori/dom v0.0.0-20230515143342-73569d674e1c // indirect
