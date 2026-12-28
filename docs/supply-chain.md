@@ -78,7 +78,7 @@ about what changed.
 | `github.com/modelcontextprotocol/go-sdk` | The official Model Context Protocol SDK. Owns the JSON-RPC framing, the stdio and Streamable HTTP transports, session handling, and tool registration. This is the largest single dependency by surface area and the one most worth a reviewer's attention. Pinned at v1.9.1. The fixes for CVE-2026-27896 (case-sensitivity), GHSA-q382-vc8q-7jhj (null-byte JSON key collision), and CVE-2026-33252 (cross-site tool execution) landed by v1.4.1 and are carried forward in the current pin. |
 | `github.com/markusmobius/go-trafilatura` | HTML-to-Markdown extraction: identifies the main article subtree, strips boilerplate (navigation, sidebars, footers, cookie banners), and pulls structured metadata from `<meta>`, OpenGraph, and JSON-LD. Pinned at v1.12.2. See [The trafilatura trade-off](#the-trafilatura-trade-off) below — this dependency brings most of the transitive tree. |
 | `github.com/hashicorp/golang-lru/v2` | The bounded in-memory LRU cache used for fetched URL content and for the rate-limiter's per-caller token buckets. Small, single-purpose, widely used. Pinned at v2.0.7. |
-| `github.com/yfedoseev/pdf_oxide/go` | PDF text extraction. Go bindings over a Rust core; see [The pdf_oxide build step](#the-pdf_oxide-build-step) below — this is one of the two dependencies with a non-standard installation path. Pinned at v0.3.78. |
+| `github.com/yfedoseev/pdf_oxide/go` | PDF text extraction. Go bindings over a Rust core; see [The pdf_oxide build step](#the-pdf_oxide-build-step) below — this is one of the two dependencies with a non-standard installation path. Pinned at v0.3.82. |
 | `github.com/yfedoseev/office_oxide/go` | Office document text extraction (DOCX, XLSX, PPTX + legacy DOC, XLS, PPT). Go bindings over a Rust core, same architecture and same author as `pdf_oxide`; see [The office_oxide build step](#the-office_oxide-build-step) below for the (currently slightly more manual) install path. Pinned at v0.1.17. |
 | `github.com/andybalholm/cascadia` | CSS-selector parsing. Used directly at startup to validate `PRUNE_SELECTOR` (`main.go`) so an operator's bad selector fails loudly at boot rather than silently skipping pruning on every fetch. Also arrives transitively under `go-trafilatura`, which is where it entered the tree before the relay began calling it. Pinned at v1.3.5. |
 | `golang.org/x/net` | The `golang.org/x/net/html` parser used by the Markdown renderer, and `golang.org/x/net/html/charset` for non-UTF-8 charset detection. Maintained by the Go team. Pinned at v0.65.0. |
@@ -309,7 +309,7 @@ precompiled static library (`libpdf_oxide.a`) into the build environment; the Go
 build then links against it via CGO. Two things follow from this:
 
 - The installer version is **derived from `go.mod` at build time** (currently
-  v0.3.78) rather than hardcoded, so the installer and the linked Go module can
+  v0.3.82) rather than hardcoded, so the installer and the linked Go module can
   never silently drift to different versions — bumping the module in `go.mod` is
   the single source of truth for both. The installer is fetched through the same
   Go module proxy and checksum-database machinery as any other module, so it is
